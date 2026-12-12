@@ -1,0 +1,44 @@
+name: Collect CASHALOT rates
+
+on:
+  schedule:
+    # Час у UTC. 07:00 і 19:00 UTC = 09:00 і 21:00 у Києві взимку (UTC+2).
+    # Влітку (UTC+3) це буде 10:00 і 22:00 за Києвом; за потреби змініть на 6 і 18.
+    - cron: "0 7,19 * * *"
+  workflow_dispatch:   # кнопка "Run workflow" для ручного запуску/тесту
+
+permissions:
+  contents: write      # потрібно, щоб воркфлоу міг закомітити оновлений CSV
+
+concurrency:
+  group: collect-cashalot
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Collect rates
+        run: python cashalot_collector_v1.py collect
+
+      - name: Build chart
+        run: python cashalot_collector_v1.py plot
+
+      - name: Commit changes
+        run: |
+          git config user.name "rates-bot"
+          git config user.email "rates-bot@users.noreply.github.com"
+          git add cashalot_rates.csv cashalot_chart.html
+          if git diff --cached --quiet; then
+            echo "Немає змін."
+          else
+            git commit -m "Update CASHALOT rates $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
