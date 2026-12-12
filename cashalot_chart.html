@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CASHALOT: курси</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;max-width:900px}
+button{margin:0 6px 6px 0;padding:6px 10px;border:1px solid #bbb;background:#fff;border-radius:6px;cursor:pointer}
+button.on{background:#257de0;color:#fff;border-color:#257de0}
+.box{position:relative;height:420px}
+</style></head><body>
+<h2>CASHALOT: динаміка курсів</h2>
+<div id="btns"></div>
+<div class="box"><canvas id="c"></canvas></div>
+<p id="note" style="color:#666;font-size:13px"></p>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const DATA = {"EUR-UAH": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [49.15, 49.3, 49.35, 49.45, 49.4, 49.35, 49.25], "ask": [49.3, 49.45, 49.45, 49.7, 49.65, 49.6, 49.55]}, "EUR-USD": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [1.085, 1.088, 1.088, 1.09, 1.085, 1.087, 1.084], "ask": [1.089, 1.094, 1.092, 1.098, 1.094, 1.094, 1.09]}, "FEE_USDT_z_nas_pct (blue)": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [2.2, 2.3, 2.5, 2.2, 2.0, 1.9, 1.6], "ask": [null, null, null, null, null, null, null]}, "FEE_USDT_z_nas_pct (white)": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [2.4, 2.7, 2.7, 2.5, 2.3, 2.2, 1.9], "ask": [null, null, null, null, null, null, null]}, "FEE_USD_z_vas_pct (blue)": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [3.5, 3.1, 3.0, 2.9, 2.7, 2.5, 2.4], "ask": [null, null, null, null, null, null, null]}, "GBP-UAH": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [58.4, 58.5, 58.45, 58.8, 58.9, 58.3, 58.3], "ask": [58.9, 59.0, 58.85, 59.1, 59.4, 59.1, 58.9]}, "GOLD_USD_per_g": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [127.0, 127.0, 133.0, 133.0, 133.0, 132.0, 132.0], "ask": [null, null, null, null, null, null, null]}, "PLN-UAH": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [11.04, 11.04, 11.04, 11.08, 11.09, 10.95, 10.96], "ask": [11.1, 11.12, 11.13, 11.16, 11.16, 11.14, 11.12]}, "USD-UAH (blue)": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [45.25, 45.2, 45.3, 45.35, 45.2, 45.4, 45.35], "ask": [45.45, 45.4, 45.45, 45.65, 45.5, 45.55, 45.6]}, "USD-UAH (white)": {"t": ["2026-12-06 07:00", "2026-12-07 07:00", "2026-12-08 07:00", "2026-12-09 06:59", "2026-12-10 07:00", "2026-12-11 07:02", "2026-12-12 07:01"], "bid": [45.15, 45.1, 45.2, 45.25, 45.1, 45.25, 45.2], "ask": [45.3, 45.3, 45.35, 45.55, 45.4, 45.45, 45.4]}};
+let chart = null;
+function show(key){
+  document.querySelectorAll('#btns button').forEach(b=>b.classList.toggle('on', b.dataset.k===key));
+  const s = DATA[key];
+  const ds = [{label:'bid / значення', data:s.bid, borderColor:'#257de0', backgroundColor:'#257de0', tension:.2}];
+  if (s.ask.some(v=>v!==null)) ds.push({label:'ask', data:s.ask, borderColor:'#f47230', backgroundColor:'#f47230', borderDash:[6,4], tension:.2});
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('c'), {type:'line', data:{labels:s.t, datasets:ds},
+    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false}}});
+  document.getElementById('note').textContent = 'Точок: ' + s.t.length;
+}
+Object.keys(DATA).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>show(k);document.getElementById('btns').appendChild(b);});
+const first = Object.keys(DATA)[0]; if (first) show(first);
+</script></body></html>
